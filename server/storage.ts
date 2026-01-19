@@ -1,38 +1,74 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import {
+  streamSessions,
+  streamLogs,
+  type InsertSession,
+  type StreamSession,
+  type StreamLog,
+} from "@shared/schema";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createSession(session: InsertSession): Promise<StreamSession>;
+  getSession(id: number): Promise<StreamSession | undefined>;
+  listSessions(): Promise<StreamSession[]>;
+  updateSessionStatus(id: number, status: string, stats?: { totalBytes?: number; averageBitrate?: number }): Promise<void>;
+  logEvent(sessionId: number, type: string, data: any): Promise<void>;
+  getLogs(sessionId: number): Promise<StreamLog[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async createSession(session: InsertSession): Promise<StreamSession> {
+    const [newSession] = await db
+      .insert(streamSessions)
+      .values(session)
+      .returning();
+    return newSession;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getSession(id: number): Promise<StreamSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(streamSessions)
+      .where(eq(streamSessions.id, id));
+    return session;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async listSessions(): Promise<StreamSession[]> {
+    return await db
+      .select()
+      .from(streamSessions)
+      .orderBy(desc(streamSessions.startTime));
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async updateSessionStatus(id: number, status: string, stats?: { totalBytes?: number; averageBitrate?: number }): Promise<void> {
+    await db
+      .update(streamSessions)
+      .set({ 
+        status, 
+        ...(stats?.totalBytes !== undefined ? { totalBytes: stats.totalBytes } : {}),
+        ...(stats?.averageBitrate !== undefined ? { averageBitrate: stats.averageBitrate } : {}),
+        endTime: status === 'completed' || status === 'error' ? new Date() : undefined
+      })
+      .where(eq(streamSessions.id, id));
+  }
+
+  async logEvent(sessionId: number, type: string, data: any): Promise<void> {
+    await db.insert(streamLogs).values({
+      sessionId,
+      type,
+      data,
+    });
+  }
+
+  async getLogs(sessionId: number): Promise<StreamLog[]> {
+    return await db
+      .select()
+      .from(streamLogs)
+      .where(eq(streamLogs.sessionId, sessionId))
+      .orderBy(streamLogs.timestamp);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
