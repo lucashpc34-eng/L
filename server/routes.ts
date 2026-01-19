@@ -119,13 +119,25 @@ function startStreamAnalysis(sessionId: number, url: string) {
       const dt = (Date.now() - t0) / 1000;
       const rate = dt > 0 ? (bytes / 1024) / dt : 0;
 
-      // Emit every chunk to SSE for the visual effect
-      emit('chunk', {
+      // Log to database for history/analysis
+      storage.logEvent(sessionId, 'metric', {
         size: chunk.length,
         totalBytes: bytes,
-        rate: rate.toFixed(1),
-        chunkIndex: chunkCount
+        rate: parseFloat(rate.toFixed(1)),
+        chunkIndex: chunkCount,
+        elapsed: dt
       });
+
+      // Emit every chunk to SSE for the visual effect
+      emit('metric', {
+        size: chunk.length,
+        totalBytes: bytes,
+        rate: parseFloat(rate.toFixed(1)),
+        chunks: chunkCount,
+        elapsed: dt
+      });
+
+      emit('log', `Chunk: ${chunk.length} KB | taxa ~ ${rate.toFixed(1)} KB/s`);
     });
 
     res.on("end", () => {

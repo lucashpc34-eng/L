@@ -9,10 +9,10 @@ import { CyberButton } from "@/components/CyberButton";
 import { CyberInput } from "@/components/CyberInput";
 import { TerminalCard } from "@/components/TerminalCard";
 import { formatDistanceToNow } from "date-fns";
-import { Activity, Radio, Play, History, ArrowRight } from "lucide-react";
+import { Activity, Radio, Play, History, ArrowRight, Music } from "lucide-react";
 import { motion } from "framer-motion";
 
-const defaultUrl = "https://file-examples.com/storage/fe555ad5b66708453b0f589/2017/11/file_example_MP3_700KB.mp3";
+const defaultUrl = "https://exemplo.com/stream.mp3";
 
 export default function Home() {
   const [, setLocation] = useLocation();

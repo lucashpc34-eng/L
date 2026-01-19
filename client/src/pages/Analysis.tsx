@@ -2,7 +2,7 @@ import { useParams, Link } from "wouter";
 import { useSession, useSessionStream } from "@/hooks/use-stream-sessions";
 import { GlitchHeader } from "@/components/GlitchHeader";
 import { TerminalCard } from "@/components/TerminalCard";
-import { ArrowLeft, Wifi, Database, Clock, Download, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Wifi, Database, Clock, Download, AlertTriangle, CheckCircle2, Radio } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -68,6 +68,20 @@ export default function Analysis() {
   return (
     <div className="min-h-screen p-4 md:p-6 flex flex-col h-screen overflow-hidden relative">
       <div className="scanline" />
+      
+      {/* Audio Player - Core request */}
+      <div className="fixed bottom-4 right-4 z-50 bg-black/80 border border-primary/30 p-4 backdrop-blur-md">
+        <div className="text-[10px] font-mono text-primary mb-2 uppercase tracking-widest flex items-center gap-2">
+          <Radio className="w-3 h-3 animate-pulse" />
+          Live_Audio_Monitor
+        </div>
+        <audio 
+          controls 
+          autoPlay 
+          src={session.url} 
+          className="h-8 w-64 accent-primary"
+        />
+      </div>
       
       {/* Header Bar */}
       <header className="flex items-center justify-between mb-6 shrink-0 relative z-10">
